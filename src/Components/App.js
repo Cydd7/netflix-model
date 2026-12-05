@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs, query, where } from "firebase/firestore";
 import { useDispatch, useSelector } from "react-redux";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import IntroScreen from "../Screens/Loader/IntroScreen";
@@ -62,26 +62,22 @@ function App() {
     console.log("User: ", user);
     if (user) {
       (async () => {
+        // The Stripe extension keeps canceled subscriptions, so only count active/trialing ones.
         const ss = await getDocs(
-          collection(db, `customers/${user.uid}/subscriptions`)
+          query(
+            collection(db, `customers/${user.uid}/subscriptions`),
+            where("status", "in", ["trialing", "active"])
+          )
         );
         return ss;
       })()
         .then((ss) => {
           console.log(ss);
-          ss.docs.length
-            ? ss.forEach(async (subscription) => {
-                console.log(
-                  "Subscription Status :",
-                  subscription.data().status
-                );
-                if (subscription.data().status) {
-                  dispatch(isSubscribed({ status: true }));
-                } else {
-                  dispatch(isNotSubscribed());
-                }
-              })
-            : dispatch(isNotSubscribed());
+          if (ss.docs.length) {
+            dispatch(isSubscribed({ status: true }));
+          } else {
+            dispatch(isNotSubscribed());
+          }
         })
         .catch((error) => {
           const errorCode = error.code;

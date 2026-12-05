@@ -28,7 +28,13 @@ function AccountScreen() {
 
     (async function abc(q) {
       const qs = await getDoc(q);
-      const ss = await getDocs(collection(qs.ref, "subscriptions"));
+      // Show the active/trialing subscription, not a canceled one.
+      const ss = await getDocs(
+        query(
+          collection(qs.ref, "subscriptions"),
+          where("status", "in", ["trialing", "active"])
+        )
+      );
       return ss;
     })(q).then((ss) => {
       ss.forEach(async (subscription) => {
