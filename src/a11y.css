@@ -1,0 +1,47 @@
+/*
+ * Shared accessibility styles. Imported last in src/index.js, so these rules
+ * come after every component stylesheet.
+ */
+
+/* A visible ring for keyboard focus everywhere. :focus-visible leaves mouse
+   clicks alone; components can restyle it with a more specific selector. */
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/*
+ * For clickable <div>/<span>/<img> elements turned into <button>s. :where()
+ * gives it zero specificity, so the component's own classes always win. It
+ * keeps the old box model (content-box); add display: block or flex where the
+ * old element relied on it, because a <button> is inline-block by default.
+ */
+:where(.btn-reset) {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: content-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+/* Text for screen readers only. */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
