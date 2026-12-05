@@ -248,8 +248,9 @@ function Row({ id, title, fetchURL, isLargeRow }) {
                             (movie.key % 6 === 0 || movie.key % 5 === 0) &&
                             "react-player-iframe-right"
                           }`}
-                          url={`https://www.youtube.com/watch?v=${trailerUrl[0]}`}
-                          onBufferEnd={handleVideoLoaded}
+                          src={`https://www.youtube.com/watch?v=${trailerUrl[0]}`}
+                          playing
+                          onPlaying={handleVideoLoaded}
                           // light={true}
                           volume={1}
                           muted={muteStatus}
@@ -259,14 +260,10 @@ function Row({ id, title, fetchURL, isLargeRow }) {
                           height={`${isLargeRow ? "337.5px" : "225px"}`}
                           config={{
                             youtube: {
-                              playerVars: {
-                                autoplay: 1,
-                                cc_load_policy: 1,
-                                controls: 0,
-                                disablekb: 1,
-                                rel: 0,
-                                origin: window.location.origin,
-                              },
+                              cc_load_policy: 1,
+                              disablekb: 1,
+                              rel: 0,
+                              origin: window.location.origin,
                             },
                           }}
                         />

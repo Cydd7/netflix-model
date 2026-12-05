@@ -1,5 +1,4 @@
 import React from "react";
-import { loadStripe } from "@stripe/stripe-js";
 import { addDoc, collection, doc, onSnapshot } from "firebase/firestore";
 import { useSelector } from "react-redux";
 import { selectUser } from "../../Features/userSlice";
@@ -76,16 +75,23 @@ function PlanScreen({ subscription, products }) {
         cancel_url: window.location.origin,
       }
     );
-    onSnapshot(docRef, async (snap) => {
-      const { error, sessionId } = snap.data();
+    // The Stripe extension adds the Checkout Session to this document;
+    // send the user to its hosted page. (Stripe.js no longer offers
+    // redirectToCheckout, so the session's url is used instead.)
+    const unsubscribe = onSnapshot(docRef, (snap) => {
+      const { error, url, sessionId } = snap.data();
 
       if (error) {
+        unsubscribe();
         alert(`An error occured: ${error.message}`);
-      }
-
-      if (sessionId) {
-        const stripe = await loadStripe(process.env.REACT_APP_STRIPE_API_KEY);
-        stripe.redirectToCheckout({ sessionId });
+      } else if (url) {
+        unsubscribe();
+        window.location.assign(url);
+      } else if (sessionId) {
+        unsubscribe();
+        alert(
+          "Checkout could not start: the Stripe extension did not provide a checkout URL. Update the Run Payments with Stripe extension."
+        );
       }
     });
   };

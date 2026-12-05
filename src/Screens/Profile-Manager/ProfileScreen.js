@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { setActiveProfile } from "../../Features/activeProfileSlice";
 import { selectAllProfiles } from "../../Features/allProfilesSlice";
 import Nav from "../../Components/Nav";

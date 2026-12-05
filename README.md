@@ -18,17 +18,17 @@ A Netflix clone built with React, Redux Toolkit and Firebase. It pulls real movi
 
 | Area | Tools |
 | --- | --- |
-| UI | React 18, Create React App (`react-scripts` 5), React Router 6 |
+| UI | React 19, Create React App (`react-scripts` 5), React Router 8 |
 | State | Redux Toolkit, React Redux |
 | Backend | Firebase Authentication, Cloud Firestore, Firebase Hosting |
-| Payments | Stripe Checkout (`@stripe/stripe-js`) through the [Run Payments with Stripe](https://extensions.dev/extensions/stripe/firestore-stripe-payments) Firebase extension |
+| Payments | Stripe Checkout through the [Run Payments with Stripe](https://extensions.dev/extensions/stripe/firestore-stripe-payments) Firebase extension |
 | Content | [TMDb API](https://developer.themoviedb.org/docs/getting-started) via Axios; YouTube trailers via `react-player` |
 
 ## Getting started
 
 ### Prerequisites
 
-- Node.js 18 or newer (tested with Node 22 and npm 10)
+- Node.js 24.12 or newer, which Firebase 13 requires (tested with Node 24 and npm 11)
 - A TMDb API key: create a free account and follow [TMDb's getting-started guide](https://developer.themoviedb.org/docs/getting-started)
 - Optional: [mkcert](https://github.com/FiloSottile/mkcert), to run the dev server over HTTPS
 
@@ -51,7 +51,6 @@ Then fill in `.env`:
 | Variable | Needed for | Notes |
 | --- | --- | --- |
 | `REACT_APP_TMDB_API_KEY` | All content | Your TMDb **API key**: the short key sent as `api_key=`, not the longer API Read Access Token. The banner and every row load from TMDb. |
-| `REACT_APP_STRIPE_API_KEY` | Checkout | Your Stripe **publishable** key (starts with `pk_`). |
 | `REACT_APP_FIREBASE_*` | Your own Firebase project | Not read by default; see [Using your own Firebase project](#using-your-own-firebase-project). |
 | `HTTPS`, `SSL_CRT_FILE`, `SSL_KEY_FILE` | HTTPS in development | See below. |
 
@@ -108,7 +107,7 @@ The app has no server code of its own. Payments are handled by the [Run Payments
 
 1. Install the extension (it requires the Firebase **Blaze** plan) and follow its setup guide for API keys, the webhook and security rules. Keep the default collection names, `products` and `customers`.
 2. In Stripe, create a product with a recurring price for each plan. Give each product a `firebaseRole` metadata value that also appears in the product's name, for example a product named **Premium** with `firebaseRole` set to `premium`. The Account page matches the subscription's role against product names to mark the current plan, and fails to render if a subscription has no role.
-3. Put your Stripe publishable key in `REACT_APP_STRIPE_API_KEY`.
+3. Checkout needs a version of the extension that writes the Checkout Session's `url` to each checkout session document; current versions do. The app sends the user to that `url`, so no Stripe key goes in `.env`.
 
 ## How it works
 
@@ -141,7 +140,7 @@ Data lives in Cloud Firestore:
 | Path | Written by | Contents |
 | --- | --- | --- |
 | `customers/{uid}/allProfiles/{id}` | App | Each profile's `name` and `logoNo` (avatar 1–21) |
-| `customers/{uid}/checkout_sessions/{id}` | App, then the extension | The app writes `price`, `success_url` and `cancel_url`; the extension adds a `sessionId` (or an `error`) and the app redirects to Stripe Checkout |
+| `customers/{uid}/checkout_sessions/{id}` | App, then the extension | The app writes `price`, `success_url` and `cancel_url`; the extension adds the Checkout Session's `url` (or an `error`) and the app redirects to it |
 | `customers/{uid}/subscriptions/{id}` | Extension | The app reads `status`, `role`, `current_period_start` and `current_period_end` |
 | `products/{id}` and `products/{id}/prices/{id}` | Extension | The active plans listed on the Account page |
 

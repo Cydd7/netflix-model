@@ -100,33 +100,33 @@ function Banner() {
           blackMask && "banner-video-wrapper-3"
         }`}
       >
-        <ReactPlayer
-          onBufferEnd={() => {
-            setVid(true);
-          }}
-          className="react-player"
-          url={`https://www.youtube.com/watch?v=${trailerUrl[0]}`}
-          volume={volume}
-          muted={muteStatus}
-          loop={true}
-          width="100%"
-          height="100%"
-          playing={playStatus}
-          onPause={() => setPlayStatus(false)}
-          onPlay={() => setPlayStatus(true)}
-          config={{
-            youtube: {
-              playerVars: {
-                autoplay: 1,
+        {/* Mount the player only once a trailer is known: without a src,
+            react-player v3 falls back to an empty HTML <video>. */}
+        {trailerUrl[0] && (
+          <ReactPlayer
+            onPlaying={() => {
+              setVid(true);
+            }}
+            className="react-player"
+            src={`https://www.youtube.com/watch?v=${trailerUrl[0]}`}
+            volume={volume}
+            muted={muteStatus}
+            loop={true}
+            width="100%"
+            height="100%"
+            playing={playStatus}
+            onPause={() => setPlayStatus(false)}
+            onPlay={() => setPlayStatus(true)}
+            config={{
+              youtube: {
                 cc_load_policy: 1,
-                controls: 0,
                 disablekb: 1,
                 rel: 0,
                 origin: window.location.origin,
               },
-            },
-          }}
-        />
+            }}
+          />
+        )}
       </div>
 
       <div className="banner-contents">
