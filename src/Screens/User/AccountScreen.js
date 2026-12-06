@@ -46,7 +46,15 @@ function AccountScreen() {
     let ignore = false;
 
     getDoc(doc(db, "customers", user.uid))
-      .then((customer) => getDocs(collection(customer.ref, "subscriptions")))
+      .then((customer) =>
+        // Show the active/trialing subscription, not a canceled one.
+        getDocs(
+          query(
+            collection(customer.ref, "subscriptions"),
+            where("status", "in", ["trialing", "active"])
+          )
+        )
+      )
       .then((ss) => {
         if (ignore) return;
         // As before, a subscription that can't be read doesn't stop the
