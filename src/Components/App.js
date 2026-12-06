@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { useDispatch, useSelector } from "react-redux";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route } from "react-router";
 import IntroScreen from "../Screens/Loader/IntroScreen";
 import HomeScreen from "../Screens/Navigation/HomeScreen";
 import ProfileScreen from "../Screens/Profile-Manager/ProfileScreen";

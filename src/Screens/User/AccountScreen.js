@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import Nav from "../../Components/Nav";
 import { selectUser } from "../../Features/userSlice";
+import useScreenFocus from "../../useScreenFocus";
 import PlanScreen from "./PlanScreen";
 import "./AccountScreen.css";
 import { selectAllProfiles } from "../../Features/allProfilesSlice";
@@ -15,70 +16,121 @@ import {
 } from "firebase/firestore";
 import db from "../../Auth/firebase";
 
+// Logs a failed read. Signing out closes Account while its reads may still
+// be pending, and Firestore then refuses them ("Missing or insufficient
+// permissions"). Those refusals are expected, so they aren't logged once
+// Account has closed. Every other error is logged.
+function logReadError(closed, message, error) {
+  if (closed && error?.code === "permission-denied") return;
+  console.error(message, error);
+}
+
 function AccountScreen() {
   const user = useSelector(selectUser);
   const allProfiles = useSelector(selectAllProfiles);
   const [subscription, setSubscription] = useState(null);
+  // The plans wait for the subscription, so that the current plan's button
+  // doesn't turn from "Subscribe" into the disabled "Current Package" (and
+  // drop keyboard focus) a moment after it appears.
+  const [subscriptionLoaded, setSubscriptionLoaded] = useState(false);
   const [products, setProducts] = useState([]);
+  const headingRef = useRef(null);
+  useScreenFocus(headingRef, "Account");
 
   const since = new Date(subscription?.current_period_start * 1000);
 
+  // Results that arrive after Account has closed are dropped. If the
+  // subscription can't be read, the error is logged and the plans still
+  // appear.
   useEffect(() => {
-    const q = query(doc(db, "customers", user.uid));
+    let ignore = false;
 
-    (async function abc(q) {
-      const qs = await getDoc(q);
-      // Show the active/trialing subscription, not a canceled one.
-      const ss = await getDocs(
-        query(
-          collection(qs.ref, "subscriptions"),
-          where("status", "in", ["trialing", "active"])
+    getDoc(doc(db, "customers", user.uid))
+      .then((customer) =>
+        // Show the active/trialing subscription, not a canceled one.
+        getDocs(
+          query(
+            collection(customer.ref, "subscriptions"),
+            where("status", "in", ["trialing", "active"])
+          )
         )
-      );
-      return ss;
-    })(q).then((ss) => {
-      ss.forEach(async (subscription) => {
-        setSubscription({
-          role: subscription.data().role,
-          current_period_end: subscription.data().current_period_end.seconds,
-          current_period_start:
-            subscription.data().current_period_start.seconds,
+      )
+      .then((ss) => {
+        if (ignore) return;
+        // As before, a subscription that can't be read doesn't stop the
+        // ones after it.
+        ss.forEach((subscription) => {
+          try {
+            setSubscription({
+              role: subscription.data().role,
+              current_period_end:
+                subscription.data().current_period_end.seconds,
+              current_period_start:
+                subscription.data().current_period_start.seconds,
+            });
+          } catch (error) {
+            console.error("Couldn't read a subscription:", error);
+          }
         });
+      })
+      .catch((error) =>
+        logReadError(ignore, "Couldn't load the subscription:", error)
+      )
+      .finally(() => {
+        if (!ignore) setSubscriptionLoaded(true);
       });
-    });
+
+    return () => {
+      ignore = true;
+    };
   }, [user.uid]);
 
   console.log("subs ", subscription);
 
+  // The plans are shown once every price read has finished, as Subscribe
+  // needs the price. A plan whose price can't be read is still shown, as
+  // before, and the error is logged. As above, results that arrive after
+  // Account has closed are dropped.
   useEffect(() => {
-    const q = query(collection(db, "products"));
-    const qa = query(q, where("active", "==", true));
-    // console.log(qa);
+    let ignore = false;
+    const q = query(collection(db, "products"), where("active", "==", true));
 
-    async function abc(qa) {
-      const qSnapshot = await getDocs(qa);
-      //   console.log(qSnapshot);
-      return qSnapshot;
-    }
+    getDocs(q)
+      .then((qs) =>
+        Promise.all(
+          qs.docs.map(async (productDoc) => {
+            const product = productDoc.data();
+            try {
+              const priceSnap = await getDocs(
+                collection(productDoc.ref, "prices")
+              );
+              priceSnap.docs.forEach((price) => {
+                product.prices = {
+                  priceId: price.id,
+                  priceData: price.data(),
+                };
+              });
+            } catch (error) {
+              logReadError(
+                ignore,
+                `Couldn't load the price of ${productDoc.id}:`,
+                error
+              );
+            }
+            return [productDoc.id, product];
+          })
+        )
+      )
+      .then((entries) => {
+        if (!ignore) setProducts(Object.fromEntries(entries));
+      })
+      .catch((error) =>
+        logReadError(ignore, "Couldn't load the plans:", error)
+      );
 
-    async function abc2(qs) {
-      const products = {};
-      qs.forEach(async (productDoc) => {
-        products[productDoc.id] = productDoc.data();
-        const priceSnap = await getDocs(collection(productDoc.ref, "prices"));
-
-        priceSnap.docs.forEach((price) => {
-          products[productDoc.id].prices = {
-            priceId: price.id,
-            priceData: price.data(),
-          };
-        });
-      });
-
-      setProducts(products);
-    }
-
-    abc(qa).then((qs) => abc2(qs));
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   console.log("pro: ", products);
@@ -87,7 +139,9 @@ function AccountScreen() {
     <div className="AccountScreen">
       <Nav black />
       <div className="AccountScreen-header">
-        <h1>Account</h1>
+        <h1 ref={headingRef} tabIndex={-1}>
+          Account
+        </h1>
         <img src={require("../../Media/membersince.png")} alt="" />
         {subscription && (
           <p>
@@ -108,7 +162,10 @@ function AccountScreen() {
 
           <div className="AccountScreen-block-info">
             <div className="AccountScreen-plans">
-              <PlanScreen subscription={subscription} products={products} />
+              <PlanScreen
+                subscription={subscription}
+                products={subscriptionLoaded ? products : []}
+              />
             </div>
           </div>
         </div>

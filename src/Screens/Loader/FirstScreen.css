@@ -284,9 +284,17 @@ html{
   box-shadow: 6px 1px 2px #111111;
 }
 
+/* The checkbox is transparent, so keyboard focus is shown on the switch itself.
+   The switch is drawn at scale(0.4): this is a 2px ring, 2px outside it. */
+.FirstScreen-button:has(.checkbox:focus-visible) {
+  outline: 5px solid #fff;
+  outline-offset: -5px;
+}
+
 /* -------------------------------------------------------------------------------------------- */
 
 .FirstScreen-span {
+  display: block;
   position: relative;
   letter-spacing: 1px;
   font-size: 4vw;
@@ -315,6 +323,13 @@ html{
   animation-delay: 3s;
   animation: box2In 0.7s cubic-bezier(0.2, 0.6, 0.2, 1);
   display: block;
+}
+
+/* Keyboard focus can arrive while the switch or "Enter" is still fading in:
+   skip to the end of the entrance animation so the focused control shows. */
+.FirstScreen-button-loaded:has(.checkbox:focus-visible),
+.FirstScreen-span-anim-loaded:has(.FirstScreen-span:focus-visible) {
+  animation-duration: 0s;
 }
 
 @keyframes textColor {
@@ -398,10 +413,47 @@ html{
   .checkbox:checked + .knobs {
     left: 0;
   }
+  /* The same ring at scale(0.7) (0.9 on phones). */
+  .FirstScreen-button:has(.checkbox:focus-visible) {
+    outline-width: 3px;
+    outline-offset: -7px;
+  }
   .FirstScreen-span {
     font-size: 6vw;
   }
   .FirstScreen-copyright {
-    font-size: 2vh;
+    font-size: max(12px, 2vh);
+  }
+}
+
+/* Short landscape phones: start the switch below the fixed nav bar. */
+@media only screen and (max-width: 800px) and (max-height: 420px) {
+  .FirstScreen-wrapper {
+    box-sizing: border-box;
+    padding-top: 80px;
+  }
+}
+
+/* Phones: a switch and an "Enter" big enough to tap (44px and up). */
+@keyframes customBox2InPhone {
+  from {
+    opacity: 0;
+    transform: scale(1.125);
+  }
+  to {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+}
+
+@media only screen and (max-width: 600px) {
+  .FirstScreen-button {
+    transform: scale(0.9);
+  }
+  .FirstScreen-button-loaded {
+    animation-name: customBox2InPhone;
+  }
+  .FirstScreen-span {
+    font-size: max(6vw, 28px);
   }
 }

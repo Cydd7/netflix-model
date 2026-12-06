@@ -25,7 +25,7 @@ function AddProfileScreen({ cancel }) {
     setName(name);
   }
 
-  function submit() {
+  function submit(e) {
     const payload = { logoNo: logoNo, name: name };
     var a = allprofiles;
     a = [...a, payload];
@@ -42,12 +42,12 @@ function AddProfileScreen({ cancel }) {
       const errorMessage = error.message;
       alert(errorCode + errorMessage);
     });
-    cancel();
+    cancel(e);
   }
 
   return (
     <div className="profileScreen-box-2">
-      <div className="profileScreen-title-2">Add Profile</div>
+      <h1 className="profileScreen-title-2">Add Profile</h1>
       <span className="profileScreen-span">
         Add a profile for another person watching Netflix.
       </span>
@@ -64,19 +64,25 @@ function AddProfileScreen({ cancel }) {
           className="enter-name"
           type="text"
           placeholder="Name"
+          aria-label="Profile name"
           autoFocus
         />
       </div>
       <span className="button-wrapper">
-        <div
+        <button
+          type="button"
           onClick={submit}
-          className="profileScreen-button profileScreen-button-2"
+          className="btn-reset profileScreen-button profileScreen-button-2"
         >
           Continue
-        </div>
-        <div onClick={cancel} className="profileScreen-button">
+        </button>
+        <button
+          type="button"
+          onClick={cancel}
+          className="btn-reset profileScreen-button"
+        >
           Cancel
-        </div>
+        </button>
       </span>
     </div>
   );

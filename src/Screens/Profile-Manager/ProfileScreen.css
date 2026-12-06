@@ -37,7 +37,7 @@
 .profileScreen-button {
   text-align: center;
   letter-spacing: 2px;
-  font-size: 1.2vw;
+  font-size: max(12px, 1.2vw);
   font-family: NetflixSansMedium;
   padding: 10px 25px;
   border: 1px solid #ffffff;
@@ -63,6 +63,7 @@
   text-align: center;
   font-size: 3.5vw;
   font-family: NetflixSansLight;
+  font-weight: inherit;
   margin: 1.6vw 0;
 }
 
@@ -79,7 +80,7 @@
   display: flex;
   flex-direction: column;
   color: gray;
-  font-size: 1.3vw;
+  font-size: max(12px, 1.3vw);
   font-family: NetflixSansLight;
 
   animation: boxIn 0.4s;
@@ -99,8 +100,11 @@
   cursor: pointer;
 }
 
+/* Tiles are <button>s, which would centre the image and the overlay below
+   vertically: pin both to the top left. */
 .profileScreen-avatar-logo > img {
   position: absolute;
+  top: 0;
   left: 0;
   width: 100%;
   border-radius: 4px;
@@ -109,6 +113,8 @@
 .profileScreen-avatar-selected {
   background-color: transparent;
   position: absolute;
+  top: 0;
+  left: 0;
 
   width: 100%;
   height: 100%;
@@ -149,4 +155,87 @@
 
 .add-profile > img {
   width: 50%;
+}
+
+@media (max-width: 600px) {
+  /* The screens zoom in from 120% as they open; don't let that make the
+     page wider than the phone for a moment. */
+  .profileScreen-wrapper {
+    overflow-x: clip;
+  }
+
+  /* On a short landscape phone the profiles are taller than the screen.
+     Centred in a box of the screen's height, their top would be cut off
+     above the page; instead the page grows and scrolls, starting below the
+     fixed nav. Content that fits stays centred where it was. */
+  .profileScreen-wrapper {
+    box-sizing: border-box;
+    height: auto;
+    min-height: 100vh;
+    padding: 80px 0;
+  }
+
+  .profileScreen-body-wrapper {
+    align-self: stretch;
+    min-width: 0;
+    margin: 16px;
+  }
+
+  .profileScreen-box {
+    min-width: 0;
+    margin: 0;
+  }
+
+  .profileScreen-button {
+    font-size: 16px;
+    padding: 12px 24px;
+  }
+
+  .profileScreen-title {
+    font-size: 28px;
+    margin: 0 0 16px;
+  }
+
+  .profileScreen-profiles {
+    margin: 0 0 24px;
+  }
+
+  .profileScreen-profile {
+    width: 28vw;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .profileScreen-avatar-logo,
+  .add-profile {
+    width: 24vw;
+    height: 24vw;
+    margin: 2vw;
+  }
+
+  .profileScreen-avatar-selected > img {
+    width: 25%;
+  }
+}
+
+/* Touch screens: 44px tap targets at every width, not only on phones. */
+@media (hover: none) {
+  .profileScreen-button {
+    box-sizing: border-box;
+    min-height: 44px;
+  }
+}
+
+/* Touch screens keep :hover on the element just tapped, so "Manage Profiles"
+   would stay lit, and "Done", which replaces it, would turn red. */
+@media (hover: none) {
+  .profileScreen-button:hover {
+    opacity: 0.5;
+  }
+  .profileScreen-button-2:hover {
+    opacity: 1;
+    color: rgb(17, 17, 17);
+    background-color: #ffffff;
+    border-color: #ffffff;
+  }
 }

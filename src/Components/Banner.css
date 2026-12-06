@@ -12,6 +12,9 @@
   animation: fadein ease 2s;
   /* width: 100vw; */
   overflow: hidden;
+  /* The backdrop image itself is set inline. */
+  background-size: cover;
+  background-position: center center;
 }
 
 .banner-video-wrapper {
@@ -169,9 +172,9 @@ free to resize.
 .banner-button {
   font-family: NetflixSansMedium;
   cursor: pointer;
-  outline: none;
   border: none;
-  font-size: 1.3vw;
+  /* 1.3vw from 1000px up; never smaller than 13px on narrower screens. */
+  font-size: max(1.3vw, 13px);
   border-radius: 0.2vw;
   display: flex;
   padding: 1.5vh 2vw;
@@ -197,6 +200,25 @@ free to resize.
 .banner-button:hover {
   opacity: 0.7;
   transition: all 0.2s;
+}
+
+/* Touch screens: 44px tap targets at every width. They also keep :hover on
+   the button just tapped, which would leave it dimmed. */
+@media (hover: none) {
+  .banner-button {
+    min-height: 44px;
+  }
+  .banner-button:hover {
+    opacity: 1;
+  }
+}
+
+/* Keyboard focus keeps the white ring from a11y.css and fills the gap inside
+   it with black, so the ring stands out on the white Play button and on light
+   backdrops alike. */
+.banner-button:focus-visible,
+.banner-mute-icon:focus-visible {
+  box-shadow: 0 0 0 2px #000;
 }
 
 .banner-fadeTop {
@@ -287,4 +309,103 @@ free to resize.
   position: absolute;
   width: 70%;
   height: 70%;
+}
+
+/* Touch screens and phones: a 44px mute button (2px of it is the border). */
+@media (hover: none), (max-width: 600px) {
+  .banner-mute-icon {
+    width: max(2.5vw, 42px);
+    height: max(2.5vw, 42px);
+  }
+}
+
+/*
+Phones: the backdrop and the trailer keep their 16:9 shape at the top, and the
+title, synopsis and buttons follow below them, big enough to read and tap.
+The banner grows to fit them, and the rows start right after it.
+*/
+@media (max-width: 600px) {
+  .banner {
+    height: auto;
+    background-size: 100% auto;
+    background-position: center top;
+    background-repeat: no-repeat;
+  }
+
+  .banner-contents {
+    flex: 1;
+    min-width: 0;
+    bottom: auto;
+    margin: 0 4vw;
+    /* The title starts over the faded bottom edge of the backdrop. */
+    padding: calc(56.25vw - 40px) 0 24px;
+  }
+
+  /* Nothing to hover: the title keeps one size and the synopsis shows.
+     !important beats the values the hover animations leave behind. (Turning
+     the animations off would replay them whenever the layout switches.) */
+  .logo-wrapper {
+    width: auto !important;
+    height: auto !important;
+  }
+
+  .banner-logo {
+    position: static;
+    display: block;
+    max-width: 60vw;
+    max-height: 24vw;
+  }
+
+  .banner-title {
+    position: static;
+    padding-bottom: 0;
+    font-size: 28px;
+    line-height: 1.15;
+  }
+
+  .banner-description {
+    width: auto;
+    max-width: none;
+    height: auto !important;
+    opacity: 1 !important;
+    margin-top: 12px;
+    font-size: 14px;
+    line-height: 1.4;
+    /* Three lines at most. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .banner-buttons {
+    margin-top: 16px;
+  }
+
+  .banner-button,
+  .myList {
+    min-height: 44px;
+    padding: 0 20px;
+    margin-right: 12px;
+    border-radius: 4px;
+    font-size: 16px;
+  }
+
+  /* Its hover reveals the synopsis, which phones always show. */
+  .desc-cover {
+    display: none;
+  }
+
+  /* Fade the bottom of the backdrop into the page. */
+  .banner-fadeBottom {
+    top: 31.25vw;
+    bottom: auto;
+    height: 25vw;
+  }
+
+  /* At the end of the button row. */
+  .banner-mute-icon {
+    right: 4vw;
+    bottom: 24px;
+  }
 }

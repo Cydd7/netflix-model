@@ -1,15 +1,24 @@
-import React from "react";
+import React, { useRef } from "react";
 import requests from "../../Auth/requests";
 import Row from "../../Components/Row";
 import Banner from "../../Components/Banner";
 import Nav from "../../Components/Nav";
 import "./HomeScreen.css";
 import Footer from "../../Components/Footer";
+import useScreenFocus from "../../useScreenFocus";
 
 function HomeScreen() {
+  const headingRef = useRef(null);
+  useScreenFocus(headingRef, "Home");
+
   return (
     <div className="HomeScreen">
       <Nav showOptions />
+      {/* For screen readers; it takes focus when Home opens from another
+          screen, so Tab goes on to the banner. */}
+      <h1 ref={headingRef} tabIndex={-1} className="visually-hidden">
+        Home
+      </h1>
       <Banner />
       <div className="row-wrapper">
         <Row id={0} title="Trending Now" fetchURL={requests.fetchTrending} />

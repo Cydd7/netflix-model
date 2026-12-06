@@ -19,7 +19,15 @@ function LoginScreen() {
           className="loginScreen-Logo"
         ></img>
 
-        <button onClick={() => setSignIn(true)} className="loginScreen-button">
+        {/* The sign-in form is always shown, so this does nothing: keep it
+            out of the Tab order and away from screen readers, which would
+            otherwise find two "Sign In" buttons. */}
+        <button
+          onClick={() => setSignIn(true)}
+          className="loginScreen-button"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
           Sign In
         </button>
 

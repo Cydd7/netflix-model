@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { doc, deleteDoc } from "firebase/firestore";
 import db from "../../Auth/firebase";
 import "./DeleteScreen.css";
@@ -13,7 +13,14 @@ function DeleteScreen({
   allprofiles,
   editCancel,
 }) {
-  function handleDelete() {
+  const headingRef = useRef(null);
+
+  // Start on the question rather than on a button.
+  useEffect(() => {
+    headingRef.current.focus();
+  }, []);
+
+  function handleDelete(e) {
     (async () => {
       var a = allprofiles;
       a = a.filter((profile) => {
@@ -33,12 +40,14 @@ function DeleteScreen({
       alert(errorCode + errorMessage);
     });
     setDeleteAccount(false);
-    editCancel();
+    editCancel(e);
   }
 
   return (
     <div className="profileScreen-box-2">
-      <div className="profileScreen-title-2">Delete Profile?</div>
+      <h1 ref={headingRef} tabIndex={-1} className="profileScreen-title-2">
+        Delete Profile?
+      </h1>
 
       <div className="profileScreen-info">
         <div className="profileScreen-avatar">
@@ -53,16 +62,21 @@ function DeleteScreen({
         </div>
       </div>
       <span className="button-wrapper">
-        <div
+        <button
+          type="button"
           onClick={() => setDeleteAccount(false)}
-          className="profileScreen-button profileScreen-button-2"
+          className="btn-reset profileScreen-button profileScreen-button-2"
         >
           Keep Profile
-        </div>
+        </button>
 
-        <div onClick={handleDelete} className="profileScreen-button">
+        <button
+          type="button"
+          onClick={handleDelete}
+          className="btn-reset profileScreen-button"
+        >
           Delete Profile
-        </div>
+        </button>
       </span>
     </div>
   );

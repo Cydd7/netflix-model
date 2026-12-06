@@ -1,5 +1,4 @@
-import React from "react";
-import { loadStripe } from "@stripe/stripe-js";
+import React, { useId } from "react";
 import { addDoc, collection, doc, onSnapshot } from "firebase/firestore";
 import { useSelector } from "react-redux";
 import { selectUser } from "../../Features/userSlice";
@@ -8,6 +7,7 @@ import "./PlanScreen.css";
 
 function PlanScreen({ subscription, products }) {
   const user = useSelector(selectUser);
+  const planId = useId();
 
   // TODO: Only one subs should be there. Status 'active=true' should be there for only one. Not working make it work
 
@@ -76,16 +76,23 @@ function PlanScreen({ subscription, products }) {
         cancel_url: window.location.origin,
       }
     );
-    onSnapshot(docRef, async (snap) => {
-      const { error, sessionId } = snap.data();
+    // The Stripe extension adds the Checkout Session to this document;
+    // send the user to its hosted page. (Stripe.js no longer offers
+    // redirectToCheckout, so the session's url is used instead.)
+    const unsubscribe = onSnapshot(docRef, (snap) => {
+      const { error, url, sessionId } = snap.data();
 
       if (error) {
+        unsubscribe();
         alert(`An error occured: ${error.message}`);
-      }
-
-      if (sessionId) {
-        const stripe = await loadStripe(process.env.REACT_APP_STRIPE_API_KEY);
-        stripe.redirectToCheckout({ sessionId });
+      } else if (url) {
+        unsubscribe();
+        window.location.assign(url);
+      } else if (sessionId) {
+        unsubscribe();
+        alert(
+          "Checkout could not start: the Stripe extension did not provide a checkout URL. Update the Run Payments with Stripe extension."
+        );
       }
     });
   };
@@ -97,6 +104,7 @@ function PlanScreen({ subscription, products }) {
           ?.toLowerCase()
           .includes(subscription?.role.toLowerCase());
         // console.log(isCurrentPackage, productData.name, subscription.role);
+        const infoId = `${planId}-${productId}`;
 
         return (
           <div
@@ -105,12 +113,18 @@ function PlanScreen({ subscription, products }) {
               isCurrentPackage && "planScreen-plan-disabled"
             } planScreen-plan`}
           >
-            <div className="planScrren-info">
+            <div className="planScrren-info" id={infoId}>
               <h5>{productData.name}</h5>
               <h6>{productData.description}</h6>
             </div>
 
+            {/* The plan is the button's description, so screen readers can
+                tell the Subscribe buttons apart. The current plan's button
+                does nothing, so it is disabled and is not a Tab stop. */}
             <button
+              type="button"
+              disabled={isCurrentPackage}
+              aria-describedby={infoId}
               onClick={() =>
                 !isCurrentPackage && loadCheckout(productData.prices.priceId)
               }

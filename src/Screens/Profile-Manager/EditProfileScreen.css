@@ -10,6 +10,13 @@
   cursor: pointer;
 }
 
+/* Its ring is drawn over the avatar picture: black with a white edge, so it
+   shows on light and dark artwork alike. */
+.editProfileScreen-darkcircle:focus-visible {
+  outline-color: #000;
+  box-shadow: 0 0 0 2px #fff;
+}
+
 .editProfileScreen-pencil {
   position: absolute;
   bottom: 0;
@@ -20,4 +27,41 @@
 
 .profileScreen-button-3 {
   margin: 3vw;
+}
+
+/* Phones and touch screens: the whole avatar is the button (a bigger target);
+   the pencil draws the same dark circle itself. */
+@media (max-width: 600px), (hover: none) {
+  .editProfileScreen-darkcircle {
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 4px;
+    background-color: transparent;
+    filter: none;
+  }
+
+  /* Here the ring goes round the whole avatar, on the dark page. */
+  .editProfileScreen-darkcircle:focus-visible {
+    outline-color: #fff;
+    box-shadow: none;
+  }
+
+  .editProfileScreen-pencil {
+    bottom: 10%;
+    left: 10%;
+    width: 20%;
+    height: 20%;
+    border-radius: 50%;
+    background-color: black;
+    filter: drop-shadow(0 0 2px #333333);
+  }
+}
+
+@media (max-width: 600px) {
+  .editProfileScreen-pencil {
+    width: 30%;
+    height: 30%;
+  }
 }
