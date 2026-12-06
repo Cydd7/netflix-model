@@ -7,7 +7,7 @@ import {
 } from "../../Features/activeProfileSlice";
 import { selectAllProfiles } from "../../Features/allProfilesSlice";
 import Nav from "../../Components/Nav";
-import { isMouseClick } from "../../pointer";
+import { isMouseClick, lastClickBy } from "../../pointer";
 import useScreenFocus from "../../useScreenFocus";
 import AddProfileScreen from "./AddProfileScreen";
 import EditProfileScreen from "./EditProfileScreen";
@@ -33,9 +33,21 @@ function ProfileScreen({ edit: editRoute }) {
   const returnFocus = useRef(true);
   const headingRef = useRef(null);
   const openerRef = useRef(null);
+  const bodyRef = useRef(null);
 
   // Arriving from another screen focuses the heading (see useScreenFocus).
-  useScreenFocus(headingRef, edit ? "Manage Profiles" : "Who's watching?");
+  // The tab is named after what is on screen rather than the URL: with a
+  // profile chosen, Add and Edit stay open on Back and Forward, as before.
+  useScreenFocus(
+    headingRef,
+    addProfile
+      ? "Add Profile"
+      : editProfile
+      ? "Edit Profile"
+      : edit
+      ? "Manage Profiles"
+      : "Who's watching?"
+  );
 
   // When Add or Edit closes, focus the tile that opened it, or the heading if
   // that profile is gone. After a mouse click on Cancel focus goes nowhere, as
@@ -46,19 +58,31 @@ function ProfileScreen({ edit: editRoute }) {
   }, [opener, addProfile, editProfile]);
 
   // Until a profile is active this screen stays mounted at every URL, so close
-  // Add or Edit when the URL changes (the logo, or Back and Forward). Focus
-  // stays where the user put it, for example on the logo.
+  // Add or Edit when the URL changes (the logo, or Back and Forward). If focus
+  // was in the form, it goes back to the tile that opened it, except after a
+  // mouse click, when it goes nowhere, as before. Focus that is already
+  // somewhere else, for example on the logo, stays there.
   const { pathname } = useLocation();
   const activeProfile = useSelector(selectActiveProfile);
   useEffect(() => {
     if (activeProfile) return;
-    returnFocus.current = false;
+    returnFocus.current =
+      lastClickBy() !== "mouse" &&
+      !!bodyRef.current?.contains(document.activeElement);
     setAddProfile(false);
     setEditProfile(null);
   }, [pathname, activeProfile]);
 
+  // On a phone the profiles can be taller than the screen. Add and Edit open
+  // at the top, with their title in view, not at the list's scroll position,
+  // which would leave the title under the nav.
+  function openAtTop() {
+    if (window.matchMedia("(max-width: 600px)").matches) window.scrollTo(0, 0);
+  }
+
   function add() {
     returnFocus.current = true;
+    openAtTop();
     setOpener("add");
     setAddProfile(true);
   }
@@ -72,6 +96,7 @@ function ProfileScreen({ edit: editRoute }) {
   }
   function editSet(profile, byPointer) {
     returnFocus.current = true;
+    openAtTop();
     setOpener(profile);
     setEditByPointer(byPointer);
     setEditProfile(profile);
@@ -83,7 +108,7 @@ function ProfileScreen({ edit: editRoute }) {
     <div>
       <Nav hideAvatar />
       <div className="profileScreen-wrapper">
-        <div className="profileScreen-body-wrapper">
+        <div className="profileScreen-body-wrapper" ref={bodyRef}>
           {addProfile ? (
             <AddProfileScreen cancel={cancel} />
           ) : editProfile ? (

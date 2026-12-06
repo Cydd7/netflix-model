@@ -15,16 +15,30 @@ export function isMouseClick(e) {
 // How the last click on the page was made: null until the first one, then
 // "mouse" (a mouse or a pen) or "other" (a key, a tap or a screen reader).
 let lastClick = null;
+// Whether the browser went Back or Forward since the last click.
+let poppedSinceClick = false;
 window.addEventListener(
   "click",
   (e) => {
     lastClick = isMouseClick(e) ? "mouse" : "other";
+    poppedSinceClick = false;
   },
   { capture: true }
 );
+window.addEventListener("popstate", () => {
+  poppedSinceClick = true;
+});
 
 export function lastClickBy() {
   return lastClick;
+}
+
+// Whether the screen opening now came from Back or Forward, not a click.
+// (React Router's navigation type can't tell: when the store rather than the
+// URL changes the screen, as when a profile is picked on the first list, it
+// still names the last navigation, such as the page load.)
+export function cameBackOrForward() {
+  return poppedSinceClick;
 }
 
 // For buttons that used to be plain images: a mouse click doesn't focus them,

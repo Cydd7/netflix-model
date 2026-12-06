@@ -90,7 +90,10 @@ function Nav({ black, hideAvatar, showOptions }) {
 
   return (
     <div className={`nav ${(show && "nav_black") || (black && "nav_black")}`}>
-      <Link to="/" className="nav_logo">
+      {/* Like the menu items, the logo doesn't take focus from a mouse
+          press, so Space still scrolls the page, and Home opens scrolled to
+          where it was left, as before. */}
+      <Link to="/" className="nav_logo" onMouseDown={blurOnMouseDown}>
         <img src={require("../Media/net_logo.png")} alt="Netflix home" />
       </Link>
 
@@ -148,7 +151,12 @@ function Nav({ black, hideAvatar, showOptions }) {
             aria-label={`Profile menu, ${activeProfile.name}`}
             aria-expanded={menuOpen}
             aria-controls={menuId}
-            onClick={() => (menuOpen ? closeMenu() : setMenuOpen(true))}
+            onClick={(e) => {
+              menuOpen ? closeMenu() : setMenuOpen(true);
+              // After a mouse click the button lets go of focus, as the
+              // avatar image did, so Space still scrolls the page.
+              if (isMouseClick(e)) e.currentTarget.blur();
+            }}
           >
             <img
               src={require(`../Media/profileLogos/logo${activeProfile.logoNo}.png`)}

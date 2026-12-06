@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigationType } from "react-router";
-import { lastClickBy } from "./pointer";
+import { useLocation } from "react-router";
+import { cameBackOrForward, lastClickBy } from "./pointer";
 
 // For each screen: name the browser tab after it and, when the screen opens
 // from another one (not on the first screen after the page loads):
@@ -12,22 +12,24 @@ import { lastClickBy } from "./pointer";
 //   scroll it into view below the nav (see the scroll margin in a11y.css).
 //   After a mouse click, focus and scrolling stay as they were before.
 export default function useScreenFocus(headingRef, title) {
-  const { pathname } = useLocation();
-  const navigationType = useNavigationType();
-  const [backOrForward] = useState(navigationType === "POP");
+  const [backOrForward] = useState(cameBackOrForward);
   // React Router renders a new URL in a transition, so a screen can show for
-  // a moment at the old URL just before it is replaced (picking a profile on
-  // the first list when the URL is /profile, for example). Such a screen
-  // leaves the title and focus to the next one.
-  const [replaced] = useState(pathname !== window.location.pathname);
+  // a moment at the old URL before the router catches up (picking a profile
+  // on the first list when the URL is /profile, for example). Such a screen
+  // leaves the title and focus alone, as the next screen usually replaces
+  // it. If the same screen stays on at the new URL, it takes them then.
+  const { pathname } = useLocation();
+  const current = pathname === window.location.pathname;
+  const [shown, setShown] = useState(current);
+  if (current && !shown) setShown(true);
 
   useEffect(() => {
-    if (!replaced) document.title = `${title} - Netflix Model`;
-  }, [title, replaced]);
+    if (shown) document.title = `${title} - Netflix Model`;
+  }, [title, shown]);
 
   useEffect(() => {
     const by = lastClickBy();
-    if (!by || replaced) return;
+    if (!by || !shown) return;
     if (
       !backOrForward &&
       window.matchMedia("(hover: none), (max-width: 600px)").matches
@@ -48,5 +50,5 @@ export default function useScreenFocus(headingRef, title) {
     // Wait until the browser has restored the scroll position.
     const frame = requestAnimationFrame(reveal);
     return () => cancelAnimationFrame(frame);
-  }, [headingRef, backOrForward, replaced]);
+  }, [headingRef, backOrForward, shown]);
 }
