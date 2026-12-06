@@ -23,7 +23,7 @@
 
 .profileScreen-span {
   font-family: NetflixSansLight;
-  font-size: 1.3vw;
+  font-size: max(12px, 1.3vw);
   color: gray;
 }
 
@@ -57,18 +57,69 @@
   background-color: gray;
   color: white;
   font-family: NetflixSansLight;
-  font-size: 1.6vw;
+  font-size: max(12px, 1.6vw);
   border: none;
-  outline: none;
-  padding: 0.6vw 1.2vw;
+  padding: max(6px, 0.6vw) 1.2vw;
   flex-grow: 1;
   margin-left: 2vw;
 }
 
+/* One row on desktop; wraps on narrower screens instead of squeezing. */
 .button-wrapper {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
+  row-gap: 12px;
 }
 .button-wrapper > * {
   margin-right: 20px;
+}
+
+@media (max-width: 600px) {
+  .profileScreen-box-2 {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .profileScreen-title-2 {
+    font-size: 28px;
+  }
+
+  .profileScreen-span {
+    font-size: 16px;
+  }
+
+  .profileScreen-info {
+    padding: 16px 0;
+    margin: 16px 0;
+  }
+
+  /* 16px also keeps iOS from zooming in on focus. */
+  .enter-name {
+    width: 0;
+    min-width: 0;
+    height: 44px;
+    box-sizing: border-box;
+    font-size: 16px;
+    padding: 0 12px;
+    margin-left: 16px;
+  }
+
+  .button-wrapper {
+    gap: 12px;
+  }
+  .button-wrapper > * {
+    flex: 1 1 auto;
+    margin-right: 0;
+  }
+}
+
+/* Touch screens at every width: a 44px field with text of at least 16px, so
+   iOS doesn't zoom in when it gets focus. */
+@media (hover: none) {
+  .enter-name {
+    box-sizing: border-box;
+    min-height: 44px;
+    font-size: max(16px, 1.6vw);
+  }
 }
