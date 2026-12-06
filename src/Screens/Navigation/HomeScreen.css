@@ -62,3 +62,34 @@
   color: #fff;
   z-index: 999;
 }
+
+/*
+Phones: the rows no longer leave a gap under them for the footer to sit in,
+so it follows them in the normal flow, with readable text in two columns.
+*/
+@media (max-width: 600px) {
+  .HomeScreen-footer {
+    position: static;
+    flex-direction: column;
+    width: auto;
+    margin: 0;
+    padding: 0 4vw;
+  }
+
+  .HomeScreen-footer-icons {
+    padding: 0 0 16px;
+  }
+
+  .HomeScreen-footer-icon {
+    width: 24px;
+    padding-right: 20px;
+  }
+
+  .HomeScreen-footer-dummy {
+    box-sizing: border-box;
+    width: 50%;
+    margin: 0 0 12px;
+    padding-right: 12px;
+    font-size: 13px;
+  }
+}
