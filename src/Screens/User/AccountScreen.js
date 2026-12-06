@@ -30,16 +30,18 @@ function AccountScreen() {
 
   const since = new Date(subscription?.current_period_start * 1000);
 
+  // Signing out closes Account while its reads may still be pending, and
+  // Firestore then refuses them ("Missing or insufficient permissions"). So
+  // results and errors that arrive after Account has closed are dropped.
+  // Other errors are logged, and the plans still appear.
   useEffect(() => {
-    const q = query(doc(db, "customers", user.uid));
+    let ignore = false;
 
-    (async function abc(q) {
-      const qs = await getDoc(q);
-      const ss = await getDocs(collection(qs.ref, "subscriptions"));
-      return ss;
-    })(q)
+    getDoc(doc(db, "customers", user.uid))
+      .then((customer) => getDocs(collection(customer.ref, "subscriptions")))
       .then((ss) => {
-        ss.forEach(async (subscription) => {
+        if (ignore) return;
+        ss.forEach((subscription) => {
           setSubscription({
             role: subscription.data().role,
             current_period_end: subscription.data().current_period_end.seconds,
@@ -48,40 +50,55 @@ function AccountScreen() {
           });
         });
       })
-      .finally(() => setSubscriptionLoaded(true));
+      .catch((error) => {
+        if (!ignore) console.error("Couldn't load the subscription:", error);
+      })
+      .finally(() => {
+        if (!ignore) setSubscriptionLoaded(true);
+      });
+
+    return () => {
+      ignore = true;
+    };
   }, [user.uid]);
 
   console.log("subs ", subscription);
 
+  // A plan is shown once its price has loaded too, as its Subscribe button
+  // needs the price. As above, what arrives after Account has closed is
+  // dropped.
   useEffect(() => {
-    const q = query(collection(db, "products"));
-    const qa = query(q, where("active", "==", true));
-    // console.log(qa);
+    let ignore = false;
+    const q = query(collection(db, "products"), where("active", "==", true));
 
-    async function abc(qa) {
-      const qSnapshot = await getDocs(qa);
-      //   console.log(qSnapshot);
-      return qSnapshot;
-    }
-
-    async function abc2(qs) {
-      const products = {};
-      qs.forEach(async (productDoc) => {
-        products[productDoc.id] = productDoc.data();
-        const priceSnap = await getDocs(collection(productDoc.ref, "prices"));
-
-        priceSnap.docs.forEach((price) => {
-          products[productDoc.id].prices = {
-            priceId: price.id,
-            priceData: price.data(),
-          };
-        });
+    getDocs(q)
+      .then((qs) =>
+        Promise.all(
+          qs.docs.map(async (productDoc) => {
+            const product = productDoc.data();
+            const priceSnap = await getDocs(
+              collection(productDoc.ref, "prices")
+            );
+            priceSnap.docs.forEach((price) => {
+              product.prices = {
+                priceId: price.id,
+                priceData: price.data(),
+              };
+            });
+            return [productDoc.id, product];
+          })
+        )
+      )
+      .then((entries) => {
+        if (!ignore) setProducts(Object.fromEntries(entries));
+      })
+      .catch((error) => {
+        if (!ignore) console.error("Couldn't load the plans:", error);
       });
 
-      setProducts(products);
-    }
-
-    abc(qa).then((qs) => abc2(qs));
+    return () => {
+      ignore = true;
+    };
   }, []);
 
   console.log("pro: ", products);
