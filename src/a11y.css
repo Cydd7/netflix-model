@@ -10,6 +10,14 @@
   outline-offset: 2px;
 }
 
+/* The nav bar is fixed and 80px tall. When focus moves to something above the
+   screen (Shift+Tab), the page stops scrolling 88px short of it, so the nav
+   doesn't cover it. A scroll-padding on <html> would do the same, but it also
+   shortens Space and Page Down. */
+* {
+  scroll-margin-top: 88px;
+}
+
 /*
  * For clickable <div>/<span>/<img> elements turned into <button>s. :where()
  * gives it zero specificity, so the component's own classes always win. It
