@@ -41,13 +41,20 @@ function AccountScreen() {
       .then((customer) => getDocs(collection(customer.ref, "subscriptions")))
       .then((ss) => {
         if (ignore) return;
+        // As before, a subscription that can't be read doesn't stop the
+        // ones after it.
         ss.forEach((subscription) => {
-          setSubscription({
-            role: subscription.data().role,
-            current_period_end: subscription.data().current_period_end.seconds,
-            current_period_start:
-              subscription.data().current_period_start.seconds,
-          });
+          try {
+            setSubscription({
+              role: subscription.data().role,
+              current_period_end:
+                subscription.data().current_period_end.seconds,
+              current_period_start:
+                subscription.data().current_period_start.seconds,
+            });
+          } catch (error) {
+            console.error("Couldn't read a subscription:", error);
+          }
         });
       })
       .catch((error) => {
@@ -64,9 +71,10 @@ function AccountScreen() {
 
   console.log("subs ", subscription);
 
-  // A plan is shown once its price has loaded too, as its Subscribe button
-  // needs the price. As above, what arrives after Account has closed is
-  // dropped.
+  // The plans are shown once every price read has finished, as Subscribe
+  // needs the price. A plan whose price can't be read is still shown, as
+  // before, and the error is logged. As above, what arrives after Account
+  // has closed is dropped.
   useEffect(() => {
     let ignore = false;
     const q = query(collection(db, "products"), where("active", "==", true));
@@ -76,15 +84,24 @@ function AccountScreen() {
         Promise.all(
           qs.docs.map(async (productDoc) => {
             const product = productDoc.data();
-            const priceSnap = await getDocs(
-              collection(productDoc.ref, "prices")
-            );
-            priceSnap.docs.forEach((price) => {
-              product.prices = {
-                priceId: price.id,
-                priceData: price.data(),
-              };
-            });
+            try {
+              const priceSnap = await getDocs(
+                collection(productDoc.ref, "prices")
+              );
+              priceSnap.docs.forEach((price) => {
+                product.prices = {
+                  priceId: price.id,
+                  priceData: price.data(),
+                };
+              });
+            } catch (error) {
+              if (!ignore) {
+                console.error(
+                  `Couldn't load the price of ${productDoc.id}:`,
+                  error
+                );
+              }
+            }
             return [productDoc.id, product];
           })
         )
