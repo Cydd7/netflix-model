@@ -22,8 +22,14 @@
   position: fixed;
   left: 4vw;
   height: 60px;
-  object-fit: contain;
   cursor: pointer;
+}
+
+/* The logo link's image fills its height. */
+.nav_logo img {
+  display: block;
+  height: 100%;
+  object-fit: contain;
 }
 
 .Nav-search-form {
@@ -71,10 +77,19 @@
   cursor: pointer;
 }
 
+/* The profile menu button: the avatar, then the caret at its right edge. */
+.dropdown-toggle {
+  position: fixed;
+  top: 24px;
+  right: 4vw;
+  display: flex;
+}
+
 .avatar {
   /* margin: 10px 30px; */
-  position: fixed;
-  right: 5.5vw;
+  /* 1.5vw from the caret's right edge, but at least 15px so that the caret
+     never overlaps the avatar on narrow screens. */
+  margin-right: max(1.5vw, 15px);
   height: 32px;
   object-fit: contain;
   border-radius: 12.5%;
@@ -90,6 +105,8 @@
   top: 40px;
 }
 
+/* Placed on the viewport like the button, so it sits at the button's right
+   edge. */
 .dropdown-btn {
   position: fixed;
   top: 35px;
@@ -136,7 +153,8 @@
 .dropdown-tooltip {
   position: fixed;
   top: 70px;
-  right: 6vw;
+  /* At least 8px in from the menu's right edge on narrower screens. */
+  right: max(6vw, calc(1vw + 48px));
   height: 10px;
   transform: rotateZ(180deg);
   object-fit: contain;
@@ -145,8 +163,15 @@
 .dropdown-span-wrapper {
   display: flex;
   align-items: center;
+  box-sizing: border-box;
+  width: 100%;
   padding-right: 20px;
   margin: 10px 0;
+}
+
+/* Keep the focus ring inside the menu. */
+.dropdown-span-wrapper:focus-visible {
+  outline-offset: -2px;
 }
 
 .dropdown-span-img {
@@ -170,10 +195,85 @@
   display: block;
 }
 
-.dropdown:hover .dropdown-content {
+/* Mouse users can open the menu by hovering, except right after closing it
+   while the pointer is still over it. */
+@media (hover: hover) and (pointer: fine) {
+  .dropdown:not(.dropdown-nohover):hover .dropdown-content {
+    display: block;
+  }
+
+  .dropdown:not(.dropdown-nohover):hover .dropdown-btn {
+    transform: rotateZ(180deg);
+  }
+}
+
+/* Opened with a click, a tap or the keyboard. */
+.dropdown-open .dropdown-content {
   display: block;
 }
 
-.dropdown:hover .dropdown-btn {
+.dropdown-open .dropdown-btn {
   transform: rotateZ(180deg);
+}
+
+/* Touch screens have no hover, so they need no invisible hover bridge around
+   the menu. */
+@media (hover: none) {
+  .dropdown {
+    right: calc(1vw + 40px);
+  }
+
+  .dropdown-content-wrapper {
+    padding: 40px 0 0;
+  }
+}
+
+/* Touch screens and phones: 44px tap targets. */
+@media (hover: none), (max-width: 600px) {
+  /* Grow the button's box to 44px without moving the avatar or the caret. */
+  .dropdown-toggle {
+    padding: 6px;
+    margin: -6px;
+  }
+
+  .dropdown-span-wrapper {
+    min-height: 44px;
+    margin: 0;
+  }
+}
+
+/* Touch screens, phones and short windows (a landscape phone, a zoomed-in
+   browser): if the menu is taller than the space under the nav, it scrolls
+   instead of running off the bottom of the screen. */
+@media (hover: none), (max-width: 600px), (max-height: 540px) {
+  .dropdown-content {
+    max-height: calc(100vh - 90px);
+    max-height: calc(100dvh - 90px);
+    overflow-y: auto;
+  }
+}
+
+/* On touch screens a swipe that reaches the end of the menu doesn't scroll
+   the page behind it. (A mouse wheel over the menu still scrolls the page, as
+   before.) */
+@media (hover: none) {
+  .dropdown-content {
+    overscroll-behavior: contain;
+  }
+}
+
+/* Phones: the menu hangs right below its button so that it fits on screen. */
+@media (max-width: 600px) {
+  .dropdown {
+    right: 4vw;
+  }
+
+  .dropdown-content-wrapper {
+    padding: 40px 0 0;
+  }
+
+  /* Under the avatar. */
+  .dropdown-tooltip {
+    right: calc(4vw + 21px);
+  }
 }
