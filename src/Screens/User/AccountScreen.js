@@ -16,6 +16,15 @@ import {
 } from "firebase/firestore";
 import db from "../../Auth/firebase";
 
+// Logs a failed read. Signing out closes Account while its reads may still
+// be pending, and Firestore then refuses them ("Missing or insufficient
+// permissions"). Those refusals are expected, so they aren't logged once
+// Account has closed. Every other error is logged.
+function logReadError(closed, message, error) {
+  if (closed && error?.code === "permission-denied") return;
+  console.error(message, error);
+}
+
 function AccountScreen() {
   const user = useSelector(selectUser);
   const allProfiles = useSelector(selectAllProfiles);
@@ -30,10 +39,9 @@ function AccountScreen() {
 
   const since = new Date(subscription?.current_period_start * 1000);
 
-  // Signing out closes Account while its reads may still be pending, and
-  // Firestore then refuses them ("Missing or insufficient permissions"). So
-  // results and errors that arrive after Account has closed are dropped.
-  // Other errors are logged, and the plans still appear.
+  // Results that arrive after Account has closed are dropped. If the
+  // subscription can't be read, the error is logged and the plans still
+  // appear.
   useEffect(() => {
     let ignore = false;
 
@@ -57,9 +65,9 @@ function AccountScreen() {
           }
         });
       })
-      .catch((error) => {
-        if (!ignore) console.error("Couldn't load the subscription:", error);
-      })
+      .catch((error) =>
+        logReadError(ignore, "Couldn't load the subscription:", error)
+      )
       .finally(() => {
         if (!ignore) setSubscriptionLoaded(true);
       });
@@ -73,8 +81,8 @@ function AccountScreen() {
 
   // The plans are shown once every price read has finished, as Subscribe
   // needs the price. A plan whose price can't be read is still shown, as
-  // before, and the error is logged. As above, what arrives after Account
-  // has closed is dropped.
+  // before, and the error is logged. As above, results that arrive after
+  // Account has closed are dropped.
   useEffect(() => {
     let ignore = false;
     const q = query(collection(db, "products"), where("active", "==", true));
@@ -95,12 +103,11 @@ function AccountScreen() {
                 };
               });
             } catch (error) {
-              if (!ignore) {
-                console.error(
-                  `Couldn't load the price of ${productDoc.id}:`,
-                  error
-                );
-              }
+              logReadError(
+                ignore,
+                `Couldn't load the price of ${productDoc.id}:`,
+                error
+              );
             }
             return [productDoc.id, product];
           })
@@ -109,9 +116,9 @@ function AccountScreen() {
       .then((entries) => {
         if (!ignore) setProducts(Object.fromEntries(entries));
       })
-      .catch((error) => {
-        if (!ignore) console.error("Couldn't load the plans:", error);
-      });
+      .catch((error) =>
+        logReadError(ignore, "Couldn't load the plans:", error)
+      );
 
     return () => {
       ignore = true;
