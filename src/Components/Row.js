@@ -6,6 +6,7 @@ import RowMovie from "./RowMovie";
 import ReactPlayer from "react-player";
 import { selectMuteStatus } from "../Features/muteStatusSlice";
 import { useSelector } from "react-redux";
+import { blurOnMouseDown } from "../pointer";
 
 //w500 -> for small pictures
 //original -> for best quality
@@ -22,6 +23,11 @@ function Row({ id, title, fetchURL, isLargeRow }) {
   const [showMask, setShowMask] = useState(false);
   const [showMaskWrapper, setShowMaskWrapper] = useState(false);
   const [showReactPlayer, setShowReactPlayer] = useState(false);
+  // Whether the arrows can page any further, for aria-disabled.
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+  // Touch screens scroll the row itself, so the row is the keyboard stop.
+  const [touch] = useState(() => window.matchMedia("(hover: none)").matches);
 
   const muteStatus = useSelector(selectMuteStatus);
 
@@ -78,7 +84,27 @@ function Row({ id, title, fetchURL, isLargeRow }) {
     }
   }, [movies]);
 
+  // The arrows page by a different step at 600px and narrower (pageStep), so
+  // when the window crosses that width the row goes back to its start rather
+  // than being left between pages.
+  useEffect(() => {
+    const narrow = window.matchMedia("(max-width: 600px)");
+    function restart() {
+      const row = document.getElementById(id);
+      if (!row) return;
+      row.style.setProperty("transform", "translateX(0vw)");
+      setAtStart(true);
+      setAtEnd(false);
+    }
+    narrow.addEventListener("change", restart);
+    return () => narrow.removeEventListener("change", restart);
+  }, [id]);
+
   function handleMovieWrapperOver(movie) {
+    // Trailer previews follow the mouse. Touch screens send a mouseover with
+    // every tap, so they never start one there; the rows scroll instead.
+    if (!window.matchMedia("(hover: hover)").matches) return;
+
     // console.log("Entered movie : ", movie);
     setMovieId(movie.id);
     setRowId(id);
@@ -151,41 +177,42 @@ function Row({ id, title, fetchURL, isLargeRow }) {
     setPlayerLoaded(true);
   }
 
+  // The arrows page the row by moving it with translateX, in vw.
+  function rowOffset(row) {
+    const match = row.style.transform.match(/-?\d+(\.\d+)?/);
+    return match ? parseFloat(match[0]) : 0;
+  }
+
+  // The offset past which "Next" stops.
+  function lastOffset(row) {
+    return -((row.scrollWidth / row.offsetWidth - 1) * 92);
+  }
+
+  // 92vw is six tiles. Narrow windows have phone-size tiles, so page by
+  // whole tiles there instead: three tiles or two posters.
+  function pageStep() {
+    if (!window.matchMedia("(max-width: 600px)").matches) return 92;
+    return isLargeRow ? 71 : 91.5;
+  }
+
+  function moveRow(row, offset) {
+    row.style.setProperty("transform", `translateX(${offset}vw)`);
+    setAtStart(!(offset < 0));
+    setAtEnd(!(offset > lastOffset(row)));
+  }
+
   function showPrev(id) {
     const row = document.getElementById(id);
-    console.dir(row);
-    var trans = row.style.getPropertyValue("transform");
-    console.log("transform", trans);
-    var matches = trans.match(/(-?\d+)/);
-    console.log("matches", matches);
-    if (!matches) {
-      matches = [0];
-    }
-
-    if (matches[0] < 0) {
-      const abc = `translateX(${parseInt(matches[0]) + 92}vw)`;
-      console.log("abc", abc);
-      row.style.setProperty("transform", abc);
-    }
+    const offset = rowOffset(row);
+    if (offset < 0) moveRow(row, Math.min(offset + pageStep(), 0));
+    else setAtStart(true);
   }
 
   function showNext(id) {
     const row = document.getElementById(id);
-    console.log(row);
-    var trans = row.style.getPropertyValue("transform");
-    trans = row.style.transform;
-    console.log("transform", trans);
-    var matches = trans.match(/(-?\d+)/);
-    console.log("matches", matches);
-    if (!matches) {
-      matches = [0];
-    }
-    if (matches[0] > -((row.scrollWidth / row.offsetWidth - 1) * 92)) {
-      row.style.setProperty(
-        "transform",
-        `translateX(${parseInt(matches[0]) - 92}vw)`
-      );
-    }
+    const offset = rowOffset(row);
+    if (offset > lastOffset(row)) moveRow(row, offset - pageStep());
+    else setAtEnd(true);
   }
 
   return (
@@ -198,10 +225,15 @@ function Row({ id, title, fetchURL, isLargeRow }) {
       }}
       className={`row ${isLargeRow && "row-large"}`}
     >
-      <h2>{title}</h2>
+      <h2 id={`row-title-${id}`}>{title}</h2>
       <div className="row-flexbox-wrapper">
+        {/* Named after the row title, so screen readers don't read out every
+            title in the row when it gets focus. */}
         <div
           id={id}
+          role="group"
+          aria-labelledby={`row-title-${id}`}
+          tabIndex={touch ? 0 : undefined}
           className={`row-flexbox ${isLargeRow && "row-flexbox-large"}`}
         >
           {movies.map((movie) => {
@@ -242,34 +274,39 @@ function Row({ id, title, fetchURL, isLargeRow }) {
                         "Row-react-player-right"
                       }`}
                     >
+                      {/* inert: the preview is decorative and starts hidden, so
+                      it must never take keyboard focus. */}
                       {showReactPlayer && (
-                        <ReactPlayer
-                          className={`react-player-iframe ${
-                            (movie.key % 6 === 0 || movie.key % 5 === 0) &&
-                            "react-player-iframe-right"
-                          }`}
-                          url={`https://www.youtube.com/watch?v=${trailerUrl[0]}`}
-                          onBufferEnd={handleVideoLoaded}
-                          // light={true}
-                          volume={1}
-                          muted={muteStatus}
-                          width={`${
-                            timeOver ? (isLargeRow ? "600px" : "400px") : "0px"
-                          }`}
-                          height={`${isLargeRow ? "337.5px" : "225px"}`}
-                          config={{
-                            youtube: {
-                              playerVars: {
-                                autoplay: 1,
+                        <div inert>
+                          <ReactPlayer
+                            className={`react-player-iframe ${
+                              (movie.key % 6 === 0 || movie.key % 5 === 0) &&
+                              "react-player-iframe-right"
+                            }`}
+                            src={`https://www.youtube.com/watch?v=${trailerUrl[0]}`}
+                            playing
+                            onPlaying={handleVideoLoaded}
+                            // light={true}
+                            volume={1}
+                            muted={muteStatus}
+                            width={`${
+                              timeOver
+                                ? isLargeRow
+                                  ? "600px"
+                                  : "400px"
+                                : "0px"
+                            }`}
+                            height={`${isLargeRow ? "337.5px" : "225px"}`}
+                            config={{
+                              youtube: {
                                 cc_load_policy: 1,
-                                controls: 0,
                                 disablekb: 1,
                                 rel: 0,
                                 origin: window.location.origin,
                               },
-                            },
-                          }}
-                        />
+                            }}
+                          />
+                        </div>
                       )}
 
                       {showMaskWrapper && (
@@ -303,30 +340,39 @@ function Row({ id, title, fetchURL, isLargeRow }) {
             );
           })}
         </div>
-        {rowHover === id && (
-          <>
-            <div
-              onClick={() => {
-                showPrev(id);
-              }}
-              className={`row-arrow row-prev ${
-                isLargeRow && "row-arrow-large"
-              }`}
-            >
-              <img src={require("../Media/left.png")} alt="<" />
-            </div>
-            <div
-              onClick={() => {
-                showNext(id);
-              }}
-              className={`row-arrow row-next ${
-                isLargeRow && "row-arrow-large"
-              }`}
-            >
-              <img src={require("../Media/right.png")} alt=">" />
-            </div>
-          </>
-        )}
+        {/* Always rendered, so they can be reached with Tab. Row.css shows
+        them while the row is hovered or when they have keyboard focus. A
+        mouse click doesn't focus them and takes focus away from what had it
+        (blurOnMouseDown), as before, so Space still scrolls the page
+        afterwards. */}
+        <button
+          type="button"
+          aria-label={`Previous titles in ${title}`}
+          aria-disabled={atStart}
+          onMouseDown={blurOnMouseDown}
+          onClick={() => {
+            showPrev(id);
+          }}
+          className={`btn-reset row-arrow row-prev ${
+            isLargeRow && "row-arrow-large"
+          } ${rowHover === id && "row-arrow-visible"}`}
+        >
+          <img src={require("../Media/left.png")} alt="" />
+        </button>
+        <button
+          type="button"
+          aria-label={`Next titles in ${title}`}
+          aria-disabled={atEnd}
+          onMouseDown={blurOnMouseDown}
+          onClick={() => {
+            showNext(id);
+          }}
+          className={`btn-reset row-arrow row-next ${
+            isLargeRow && "row-arrow-large"
+          } ${rowHover === id && "row-arrow-visible"}`}
+        >
+          <img src={require("../Media/right.png")} alt="" />
+        </button>
       </div>
     </div>
   );

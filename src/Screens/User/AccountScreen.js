@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import Nav from "../../Components/Nav";
 import { selectUser } from "../../Features/userSlice";
+import useScreenFocus from "../../useScreenFocus";
 import PlanScreen from "./PlanScreen";
 import "./AccountScreen.css";
 import { selectAllProfiles } from "../../Features/allProfilesSlice";
@@ -19,7 +20,13 @@ function AccountScreen() {
   const user = useSelector(selectUser);
   const allProfiles = useSelector(selectAllProfiles);
   const [subscription, setSubscription] = useState(null);
+  // The plans wait for the subscription, so that the current plan's button
+  // doesn't turn from "Subscribe" into the disabled "Current Package" (and
+  // drop keyboard focus) a moment after it appears.
+  const [subscriptionLoaded, setSubscriptionLoaded] = useState(false);
   const [products, setProducts] = useState([]);
+  const headingRef = useRef(null);
+  useScreenFocus(headingRef, "Account");
 
   const since = new Date(subscription?.current_period_start * 1000);
 
@@ -30,16 +37,18 @@ function AccountScreen() {
       const qs = await getDoc(q);
       const ss = await getDocs(collection(qs.ref, "subscriptions"));
       return ss;
-    })(q).then((ss) => {
-      ss.forEach(async (subscription) => {
-        setSubscription({
-          role: subscription.data().role,
-          current_period_end: subscription.data().current_period_end.seconds,
-          current_period_start:
-            subscription.data().current_period_start.seconds,
+    })(q)
+      .then((ss) => {
+        ss.forEach(async (subscription) => {
+          setSubscription({
+            role: subscription.data().role,
+            current_period_end: subscription.data().current_period_end.seconds,
+            current_period_start:
+              subscription.data().current_period_start.seconds,
+          });
         });
-      });
-    });
+      })
+      .finally(() => setSubscriptionLoaded(true));
   }, [user.uid]);
 
   console.log("subs ", subscription);
@@ -81,7 +90,9 @@ function AccountScreen() {
     <div className="AccountScreen">
       <Nav black />
       <div className="AccountScreen-header">
-        <h1>Account</h1>
+        <h1 ref={headingRef} tabIndex={-1}>
+          Account
+        </h1>
         <img src={require("../../Media/membersince.png")} alt="" />
         {subscription && (
           <p>
@@ -102,7 +113,10 @@ function AccountScreen() {
 
           <div className="AccountScreen-block-info">
             <div className="AccountScreen-plans">
-              <PlanScreen subscription={subscription} products={products} />
+              <PlanScreen
+                subscription={subscription}
+                products={subscriptionLoaded ? products : []}
+              />
             </div>
           </div>
         </div>

@@ -53,16 +53,17 @@
   border-top: 1px solid #282c2d;
 }
 
+/* At least 12px in narrower windows; the same as before from 1024px up. */
 .AccountScreen-block-title {
   width: 30vw;
   color: #818181;
-  font-size: 1.3vw;
+  font-size: max(12px, 1.3vw);
 
   margin: 1.5vw 0;
 }
 .AccountScreen-block-info {
   width: 40vw;
-  font-size: 1.2vw;
+  font-size: max(12px, 1.2vw);
   font-weight: 500;
 }
 .AccountScreen-mail {
@@ -80,4 +81,71 @@
   width: 5vw;
   padding-right: 2vw;
   border-radius: 5px;
+}
+
+/* The page is light, so its controls and its heading get a dark focus ring.
+   (The nav sits on black and keeps the white one.) */
+.AccountScreen-header :focus-visible,
+.AccountScreen-body :focus-visible {
+  outline-color: #000;
+}
+
+/* Phones: one full-width column with readable text. */
+@media (max-width: 600px) {
+  .AccountScreen {
+    width: auto;
+    padding: 32px 16px;
+  }
+
+  .AccountScreen-header,
+  .AccountScreen-body {
+    width: 100%;
+  }
+
+  /* "Member since" goes on its own line under the heading. */
+  .AccountScreen-header {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding-bottom: 16px;
+  }
+
+  .AccountScreen-header > h1 {
+    flex-basis: 100%;
+    font-size: 28px;
+  }
+
+  .AccountScreen-header > img {
+    width: 20px;
+    padding: 0 6px 0 0;
+  }
+
+  .AccountScreen-block {
+    flex-direction: column;
+  }
+
+  .AccountScreen-block-title {
+    width: auto;
+    font-size: 14px;
+    margin: 16px 0 8px;
+  }
+
+  /* Long e-mail addresses and profile names wrap instead of overflowing. */
+  .AccountScreen-block-info {
+    width: auto;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+
+  .AccountScreen-mail {
+    margin: 0 0 16px;
+  }
+
+  .AccountScreen-profiles-wrapper {
+    padding: 12px 0;
+  }
+
+  .AccountScreen-profiles-img {
+    width: 48px;
+    padding-right: 16px;
+  }
 }

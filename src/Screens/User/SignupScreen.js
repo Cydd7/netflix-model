@@ -1,17 +1,26 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { useState } from "react";
 import {
   getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from "../../Auth/firebase";
+import useScreenFocus from "../../useScreenFocus";
 import "./SignupScreen.css";
 
 function SignupScreen() {
   const [tooltip, setTooltip] = useState(true);
   const [timeover, setTimeover] = useState(false);
+  // The guest-login tooltip shows for the first 3s, while the mouse is over the
+  // info button, and while it is toggled open (click, tap or keyboard).
+  const [pinned, setPinned] = useState(false);
+  const showTooltip = tooltip || pinned;
+  const tooltipId = useId();
+  const titleId = useId();
+  const headingRef = useRef(null);
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
+  useScreenFocus(headingRef, "Sign In");
 
   const register = (e) => {
     e.preventDefault();
@@ -42,11 +51,25 @@ function SignupScreen() {
   };
 
   useEffect(() => {
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       setTimeover(true);
       setTooltip(false);
     }, 3000);
+    return () => clearTimeout(timer);
   }, []);
+
+  // While the tooltip shows, Escape hides it, whatever opened it.
+  useEffect(() => {
+    if (!showTooltip) return;
+    function handleKeyDown(e) {
+      if (e.key === "Escape") {
+        setPinned(false);
+        setTooltip(false);
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [showTooltip]);
 
   const signIn = (e) => {
     e.preventDefault();
@@ -85,19 +108,44 @@ function SignupScreen() {
     }
   }
 
+  // Hover is for the mouse only: on a touch screen a tap toggles the tooltip.
+  function hover(e, bool) {
+    if (e.pointerType === "mouse") {
+      st(bool);
+    }
+  }
+
   return (
     <div className="signupScreen">
       <form>
+        {/* Named by its text alone, not also by the info button inside it. */}
+        <h1 ref={headingRef} tabIndex={-1} aria-labelledby={titleId}>
+          <span id={titleId}>Sign In</span>{" "}
+          <button
+            type="button"
+            className="btn-reset signupScreen-info"
+            aria-label="Guest login details"
+            aria-expanded={showTooltip}
+            aria-controls={tooltipId}
+            onClick={() => setPinned((prev) => !prev)}
+            onBlur={() => setPinned(false)}
+            onPointerEnter={(e) => hover(e, true)}
+            onPointerLeave={(e) => hover(e, false)}
+          >
+            &#9432;
+          </button>
+        </h1>
+
+        {/* Positioned above the heading; it follows the info button in the
+            markup so that screen readers reach it next. */}
         <div
+          id={tooltipId}
           className={`signupScreen-tooltip ${
-            tooltip && "signupScreen-tooltip-show"
+            showTooltip && "signupScreen-tooltip-show"
           }`}
-          onMouseOver={() => {
-            st(true);
-          }}
-          onMouseOut={() => {
-            st(false);
-          }}
+          aria-hidden={showTooltip ? undefined : true}
+          onPointerEnter={(e) => hover(e, true)}
+          onPointerLeave={(e) => hover(e, false)}
         >
           <b>Guest Login?</b>
           <br />
@@ -106,21 +154,6 @@ function SignupScreen() {
           Password: <span className="red">"test@123"</span>
           <img src={require("../../Media/dropdown_white.png")} alt="" />
         </div>
-
-        <h1>
-          Sign In{" "}
-          <span
-            onMouseOver={() => {
-              st(true);
-            }}
-            onMouseOut={() => {
-              st(false);
-            }}
-            className="signupScreen-info"
-          >
-            &#9432;
-          </span>
-        </h1>
         <input defaultValue="test@gmail.com" ref={emailRef} type="email" placeholder="Email" />
         <input defaultValue="test@123"  ref={passwordRef} type="password" placeholder="Password" />
         <button type="submit" onClick={signIn}>
@@ -128,12 +161,14 @@ function SignupScreen() {
         </button>
         <h4>
           <span className="signupScreen-gray">
-            
-            Use above credentials to 
-            <span className="signupScreen-link" onClick={register}>
-              {" "}
+            Use above credentials to{" "}
+            <button
+              type="button"
+              className="btn-reset signupScreen-link"
+              onClick={register}
+            >
               Sign up
-            </span>
+            </button>
             .
           </span>
         </h4>

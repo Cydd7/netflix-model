@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { Link, useNavigate } from "react-router";
 import { useDispatch, useSelector } from "react-redux";
 import { selectAllProfiles } from "../Features/allProfilesSlice";
+import { blurOnMouseDown, isMouseClick } from "../pointer";
 import "./Nav.css";
 import {
   resetActiveProfile,
@@ -12,6 +14,15 @@ import { getAuth, signOut } from "firebase/auth";
 
 function Nav({ black, hideAvatar, showOptions }) {
   const [show, handleShow] = useState(false);
+  // Profile menu (disclosure pattern). Mouse users can also open it by hovering;
+  // suppressHover hides it when it is closed while the pointer is still over it.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [suppressHover, setSuppressHover] = useState(false);
+  const dropdownRef = useRef(null);
+  const toggleRef = useRef(null);
+  const menuRef = useRef(null);
+  const blurTimer = useRef();
+  const menuId = useId();
   // const [searchWord, setSearchWord] = useState("");
 
   const navigate = useNavigate();
@@ -20,12 +31,57 @@ function Nav({ black, hideAvatar, showOptions }) {
   const activeProfile = useSelector(selectActiveProfile);
 
   useEffect(() => {
-    window.addEventListener("scroll", () => {
+    function transitionNavBar() {
       if (window.scrollY > (window.innerHeight * 10) / 100) {
         handleShow(true);
       } else handleShow(false);
-    });
+    }
+    window.addEventListener("scroll", transitionNavBar);
+    return () => window.removeEventListener("scroll", transitionNavBar);
   }, []);
+
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+    if (dropdownRef.current?.matches(":hover")) setSuppressHover(true);
+  }, []);
+
+  // While the menu is open, a click or tap outside it, or Escape, closes it.
+  useEffect(() => {
+    if (!menuOpen) return;
+    function handlePointerDown(e) {
+      if (
+        !toggleRef.current?.contains(e.target) &&
+        !menuRef.current?.contains(e.target)
+      ) {
+        closeMenu();
+      }
+    }
+    function handleKeyDown(e) {
+      if (e.key === "Escape") {
+        closeMenu();
+        toggleRef.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen, closeMenu]);
+
+  useEffect(() => () => clearTimeout(blurTimer.current), []);
+
+  // Choosing an item closes the menu. With the keyboard, a tap or a screen
+  // reader, focus goes back to the menu button. With a mouse or a pen it goes
+  // nowhere, as before, so Space still scrolls the page. The items don't take
+  // focus when pressed (blurOnMouseDown), as focus there would also change
+  // where Chrome keeps the page scrolled when the next screen opens.
+  function closeMenuFromItem(e) {
+    closeMenu();
+    if (isMouseClick(e)) e.currentTarget.blur();
+    else toggleRef.current?.focus();
+  }
 
   // function update(event) {
   //   setSearchWord(event.target.value);
@@ -34,21 +90,9 @@ function Nav({ black, hideAvatar, showOptions }) {
 
   return (
     <div className={`nav ${(show && "nav_black") || (black && "nav_black")}`}>
-      <img
-        onClick={() => navigate("/")}
-        src={require("../Media/net_logo.png")}
-        alt="NETFLIX"
-        className="nav_logo"
-      ></img>
-
-      {!hideAvatar && (
-        <img
-          onClick={() => navigate("/account")}
-          src={require(`../Media/profileLogos/logo${activeProfile.logoNo}.png`)}
-          alt=""
-          className="avatar"
-        />
-      )}
+      <Link to="/" className="nav_logo">
+        <img src={require("../Media/net_logo.png")} alt="Netflix home" />
+      </Link>
 
       {/* {showOptions && (
         <div className="Nav-options">
@@ -72,74 +116,144 @@ function Nav({ black, hideAvatar, showOptions }) {
       )} */}
 
       {!hideAvatar && (
-        <div className="dropdown">
-          <img
-            src={require("../Media/dropdown_white.png")}
-            alt=">"
-            className="dropdown-btn"
-          />
+        <div
+          ref={dropdownRef}
+          className={`dropdown${menuOpen ? " dropdown-open" : ""}${
+            suppressHover ? " dropdown-nohover" : ""
+          }`}
+          onBlur={() => {
+            // Once focus lands, close if it moved on past the menu (Tab after
+            // the last item, Shift+Tab before the button). Focus left on
+            // <body> by a click inside the menu keeps it open; clicks outside
+            // it are handled by the pointerdown listener.
+            if (!menuOpen) return;
+            clearTimeout(blurTimer.current);
+            blurTimer.current = setTimeout(() => {
+              const focused = document.activeElement;
+              if (
+                focused &&
+                focused !== document.body &&
+                !dropdownRef.current?.contains(focused)
+              ) {
+                closeMenu();
+              }
+            });
+          }}
+          onMouseLeave={() => setSuppressHover(false)}
+        >
+          <button
+            type="button"
+            ref={toggleRef}
+            className="btn-reset dropdown-toggle"
+            aria-label={`Profile menu, ${activeProfile.name}`}
+            aria-expanded={menuOpen}
+            aria-controls={menuId}
+            onClick={() => (menuOpen ? closeMenu() : setMenuOpen(true))}
+          >
+            <img
+              src={require(`../Media/profileLogos/logo${activeProfile.logoNo}.png`)}
+              alt=""
+              className="avatar"
+            />
+            <img
+              src={require("../Media/dropdown_white.png")}
+              alt=""
+              className="dropdown-btn"
+            />
+          </button>
 
           <div className="dropdown-content-wrapper">
-            <div className="dropdown-content">
+            <div className="dropdown-content" id={menuId} ref={menuRef}>
               <div className="dropdown-content-block">
                 <img
                   src={require("../Media/dropdown_white.png")}
-                  alt=">"
+                  alt=""
                   className="dropdown-tooltip"
                 />
                 {allProfiles.map((profile) => (
-                  <div className="dropdown-span-wrapper">
+                  <button
+                    type="button"
+                    key={profile.uid}
+                    className="btn-reset dropdown-span-wrapper"
+                    onMouseDown={blurOnMouseDown}
+                    // Profiles added or saved in this session have no uid
+                    // yet, so match the profile itself first.
+                    aria-current={
+                      profile === activeProfile ||
+                      (profile.uid !== undefined &&
+                        profile.uid === activeProfile.uid)
+                        ? "true"
+                        : undefined
+                    }
+                    onClick={(e) => {
+                      // Render the new name on the menu button before focus
+                      // returns to it, so screen readers announce it.
+                      flushSync(() => dispatch(setActiveProfile(profile)));
+                      closeMenuFromItem(e);
+                      navigate("/");
+                    }}
+                  >
                     <img
                       className="dropdown-span-img"
                       src={require(`../Media/profileLogos/logo${profile.logoNo}.png`)}
                       alt=""
                     />
-                    <span
-                      key={profile.uid}
-                      onClick={() => {
-                        dispatch(setActiveProfile(profile));
-                        navigate("/");
-                      }}
-                    >
-                      {profile.name}
-                    </span>
-                  </div>
+                    <span>{profile.name}</span>
+                  </button>
                 ))}
-                <div className="dropdown-span-wrapper">
+                <button
+                  type="button"
+                  className="btn-reset dropdown-span-wrapper"
+                  onMouseDown={blurOnMouseDown}
+                  onClick={(e) => {
+                    closeMenuFromItem(e);
+                    navigate("/manageProfiles");
+                  }}
+                >
                   <img
                     className="dropdown-span-img2"
                     src={require("../Media/pencil.png")}
                     alt=""
                   />
-                  <span onClick={() => navigate("/manageProfiles")}>
-                    Manage Profiles
-                  </span>
-                </div>
+                  <span>Manage Profiles</span>
+                </button>
               </div>
 
               <div className="dropdown-content-block">
-                <div className="dropdown-span-wrapper">
+                <button
+                  type="button"
+                  className="btn-reset dropdown-span-wrapper"
+                  onMouseDown={blurOnMouseDown}
+                  onClick={(e) => {
+                    closeMenuFromItem(e);
+                    navigate("/account");
+                  }}
+                >
                   <img
                     className="dropdown-span-img2"
                     src={require("../Media/avatar-simple.png")}
                     alt=""
                   />
-                  <span onClick={() => navigate("/account")}>Account</span>
-                </div>
+                  <span>Account</span>
+                </button>
               </div>
 
               <div className="dropdown-content-block">
-                <div className="dropdown-span-wrapper">
-                  <span
-                    onClick={() => {
-                      dispatch(resetActiveProfile());
-                      signOut(getAuth());
-                    }}
-                    style={{ margin: "0 auto" }}
-                  >
-                    Sign out of Netflix
-                  </span>
-                </div>
+                <button
+                  type="button"
+                  className="btn-reset dropdown-span-wrapper"
+                  onMouseDown={blurOnMouseDown}
+                  onClick={(e) => {
+                    closeMenuFromItem(e);
+                    // Sign out first: resetting the profile first would show
+                    // the profile list for a moment before the sign-in screen.
+                    signOut(getAuth()).then(() =>
+                      dispatch(resetActiveProfile())
+                    );
+                  }}
+                >
+                  <span style={{ margin: "0 auto" }}>Sign out of Netflix</span>
+                </button>
               </div>
             </div>
           </div>

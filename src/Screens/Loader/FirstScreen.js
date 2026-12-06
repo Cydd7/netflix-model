@@ -19,12 +19,21 @@ function FirstScreen({ play, toggle, sound }) {
           }
           `}
         >
-          <div className={sound ? "sound" : "sound-mute"}>
+          <div className={sound ? "sound" : "sound-mute"} aria-hidden="true">
             <div className="sound--icon fa fa-volume-off"></div>
             <div className="sound--wave sound--wave_one"></div>
             <div className="sound--wave sound--wave_two"></div>
           </div>
-          <input onClick={toggle} type="checkbox" className="checkbox" />
+          {/* On (checked) means muted, which is what the switch shows. It
+              mutes the trailers on Home too, not only the intro. */}
+          <input
+            onChange={toggle}
+            checked={!sound}
+            type="checkbox"
+            role="switch"
+            className="checkbox"
+            aria-label="Mute sound"
+          />
           <div className="knobs"></div>
           <div className="knobs-color"></div>
           <div className="layer"></div>
@@ -35,9 +44,13 @@ function FirstScreen({ play, toggle, sound }) {
             loadStatus && "FirstScreen-span-anim-loaded"
           }`}
         >
-          <div className="FirstScreen-span" href="" onClick={play}>
+          <button
+            type="button"
+            className="btn-reset FirstScreen-span"
+            onClick={play}
+          >
             Enter
-          </div>
+          </button>
         </div>
       </div>
       <div className="FirstScreen-copyright">&#169; 2022</div>
