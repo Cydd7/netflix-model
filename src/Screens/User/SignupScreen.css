@@ -47,7 +47,6 @@
 }
 
 .signupScreen > form > input {
-  outline-width: 0;
   height: 40px;
   margin-bottom: 14px;
   border-radius: 5px;
@@ -80,4 +79,42 @@
 
 .signupScreen > form > h4 {
   margin-top: 20px;
+}
+
+/* Touch screens and phones: 44px tap targets. The info button's negative
+   margins keep the heading's layout; "Sign up" makes its line taller instead. */
+@media (hover: none), (max-width: 600px) {
+  .signupScreen-info {
+    min-width: 44px;
+    min-height: 44px;
+    margin: -8.5px -11px;
+    text-align: center;
+  }
+  .signupScreen-link {
+    min-height: 44px;
+  }
+}
+
+/* Touch screens at every width: smaller text makes iOS zoom in when the field
+   gets focus. */
+@media (hover: none) {
+  .signupScreen > form > input {
+    font-size: 16px;
+  }
+}
+
+/* Phones */
+@media only screen and (max-width: 600px) {
+  /* Smaller text makes iOS zoom in when the field gets focus. */
+  .signupScreen > form > input {
+    font-size: 16px;
+  }
+  /* Line the tooltip up with the form so it fits narrow screens, with the
+     arrow still pointing at the info button. */
+  .signupScreen-tooltip {
+    left: 70px;
+  }
+  .signupScreen-tooltip > img {
+    left: 116px;
+  }
 }

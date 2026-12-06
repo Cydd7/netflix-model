@@ -68,7 +68,6 @@ h3 {
 
 .loginScreen-input > form > input {
   padding: 10px;
-  outline-width: 0;
   height: 30px;
   width: 30%;
   border: none;
@@ -87,4 +86,19 @@ h3 {
   border: none;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* Touch screens and phones: a 44px tap target. */
+@media (hover: none), (max-width: 600px) {
+  .loginScreen-button {
+    min-height: 44px;
+  }
+}
+
+/* Phones: the sign-in box zooms in from 120% as it opens; don't let that make
+   the page wider than the phone for a moment. */
+@media (max-width: 600px) {
+  .loginScreen {
+    overflow-x: clip;
+  }
 }
